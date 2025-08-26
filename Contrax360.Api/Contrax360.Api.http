@@ -1,0 +1,6 @@
+@Contrax360.Api_HostAddress = http://localhost:5207
+
+GET {{Contrax360.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

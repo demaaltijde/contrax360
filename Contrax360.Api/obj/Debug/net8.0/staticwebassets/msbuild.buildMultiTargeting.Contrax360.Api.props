@@ -1,0 +1,3 @@
+﻿<Project>
+  <Import Project="..\build\Contrax360.Api.props" />
+</Project>
