@@ -326,6 +326,46 @@ namespace Contrax360.Api.Migrations
                     b.ToTable("Companies");
                 });
 
+            modelBuilder.Entity("Contrax360.Api.Models.CompanyDataItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AuditId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTime?>("CompletedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("FileName")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("S3ObjectKey")
+                        .HasColumnType("text");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text");
+
+                    b.Property<string>("UploadedByUserId")
+                        .HasColumnType("text");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AuditId");
+
+                    b.HasIndex("UploadedByUserId");
+
+                    b.ToTable("CompanyDataItems");
+                });
+
             modelBuilder.Entity("Contrax360.Api.Models.DefaultAuditColumn", b =>
                 {
                     b.Property<int>("Id")
@@ -867,6 +907,23 @@ namespace Contrax360.Api.Migrations
                     b.Navigation("AuditProcess");
                 });
 
+            modelBuilder.Entity("Contrax360.Api.Models.CompanyDataItem", b =>
+                {
+                    b.HasOne("Contrax360.Api.Models.Audit", "Audit")
+                        .WithMany("CompanyDataItems")
+                        .HasForeignKey("AuditId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Contrax360.Api.Models.ApplicationUser", "UploadedByUser")
+                        .WithMany()
+                        .HasForeignKey("UploadedByUserId");
+
+                    b.Navigation("Audit");
+
+                    b.Navigation("UploadedByUser");
+                });
+
             modelBuilder.Entity("Contrax360.Api.Models.DefaultAuditColumn", b =>
                 {
                     b.HasOne("Contrax360.Api.Models.DefaultAuditSheet", "DefaultAuditSheet")
@@ -1067,6 +1124,8 @@ namespace Contrax360.Api.Migrations
 
             modelBuilder.Entity("Contrax360.Api.Models.Audit", b =>
                 {
+                    b.Navigation("CompanyDataItems");
+
                     b.Navigation("FileRequests");
 
                     b.Navigation("ProcessStatuses");

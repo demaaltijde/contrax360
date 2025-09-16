@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("Contrax360.Api")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+ffddee1244ff0dad41c276fb07e8c5a371ed578d")]
 [assembly: System.Reflection.AssemblyProductAttribute("Contrax360.Api")]
 [assembly: System.Reflection.AssemblyTitleAttribute("Contrax360.Api")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

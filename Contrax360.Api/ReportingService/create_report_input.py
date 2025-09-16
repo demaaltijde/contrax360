@@ -6,6 +6,10 @@ import sys
 from datetime import datetime
 from xlsxwriter.utility import xl_col_to_name
 
+def report_progress(percent, message):
+    """Writes progress to stderr in a structured format."""
+    print(f"PROGRESS:{int(percent)}:{message}", file=sys.stderr, flush=True)
+
 def create_report_input(bucket_name, source_file_key, start_date_str, end_date_str):
     """
     Reads an Excel file from S3, processes it into a quarterly report input,
@@ -19,20 +23,18 @@ def create_report_input(bucket_name, source_file_key, start_date_str, end_date_s
     DESCRIPTION_COLUMN = "Description"
     AMOUNT_COLUMN = "Amount"
 
-    print("Starting the Report Input generation process...", file=sys.stderr)
-
     try:
-        print(f"Reading data from 's3://{bucket_name}/{source_file_key}'...", file=sys.stderr)
+        report_progress(5, f"Reading data from 's3://{bucket_name}/{source_file_key}'...")
         response = s3_client.get_object(Bucket=bucket_name, Key=source_file_key)
         
         engine = 'pyxlsb' if source_file_key.endswith('.xlsb') else None
         df = pd.read_excel(BytesIO(response['Body'].read()), engine=engine)
-        print(f"Successfully loaded {len(df)} rows.", file=sys.stderr)
+        report_progress(15, f"Successfully loaded {len(df)} rows.")
 
-        print("Cleaning Description field...", file=sys.stderr)
+        report_progress(20, "Cleaning Description field...")
         df[DESCRIPTION_COLUMN] = df[DESCRIPTION_COLUMN].astype(str).str.strip().str.replace(r'\s+', ' ', regex=True).str.title()
 
-        print("Converting and cleaning dates...", file=sys.stderr)
+        report_progress(25, "Converting and cleaning dates...")
         def convert_to_proper_date(entry):
             if pd.isna(entry) or isinstance(entry, pd.Timestamp): return entry
             if isinstance(entry, (int, float)):
@@ -41,16 +43,17 @@ def create_report_input(bucket_name, source_file_key, start_date_str, end_date_s
 
         df[DATE_COLUMN] = df[DATE_COLUMN].apply(convert_to_proper_date)
         df.dropna(subset=[DATE_COLUMN], inplace=True)
+        report_progress(35, "Date conversion complete.")
 
         df['Month'] = df[DATE_COLUMN].dt.to_period('M').dt.start_time
         all_months_sorted = sorted(df['Month'].unique())
         reporting_groups = df[REPORTING_GROUP_COLUMN].dropna().unique()
-        print(f"Found {len(reporting_groups)} unique reporting groups to process.", file=sys.stderr)
+        report_progress(40, f"Found {len(reporting_groups)} unique reporting groups to process.")
 
         output_buffer = BytesIO()
         with pd.ExcelWriter(output_buffer, engine='xlsxwriter') as writer:
             workbook = writer.book
-            print(f"Creating and formatting in-memory Excel file...", file=sys.stderr)
+            report_progress(45, "Creating in-memory Excel file for formatting...")
 
             header_format = workbook.add_format({'font_name': 'Calibri', 'font_size': 11, 'bold': True, 'border': 1, 'align': 'center', 'valign': 'vcenter'})
             cell_format = workbook.add_format({'font_name': 'Calibri', 'font_size': 11, 'border': 1, 'valign': 'vcenter'})
@@ -60,8 +63,11 @@ def create_report_input(bucket_name, source_file_key, start_date_str, end_date_s
             total_money_format = workbook.add_format({'font_name': 'Calibri', 'font_size': 11, 'bold': True, 'border': 1, 'num_format': money_format_str, 'valign': 'vcenter'})
             total_text_format = workbook.add_format({'font_name': 'Calibri', 'font_size': 11, 'bold': True, 'border': 1, 'valign': 'vcenter'})
 
-            for group in reporting_groups:
-                print(f"  -> Processing and formatting group: {group}", file=sys.stderr)
+            total_groups = len(reporting_groups)
+            for i, group in enumerate(reporting_groups):
+                progress = 50 + (i / total_groups) * 45
+                report_progress(progress, f"Processing group: {group} ({i+1}/{total_groups})")
+                
                 group_df = df[df[REPORTING_GROUP_COLUMN] == group].copy()
                 if group_df.empty: continue
 
@@ -135,11 +141,10 @@ def create_report_input(bucket_name, source_file_key, start_date_str, end_date_s
                 for row_num in range(num_rows + 3):
                     worksheet.set_row(row_num, 20)
 
-                print(f"      - Saved and formatted sheet: '{sheet_name}'", file=sys.stderr)
-
-        print(f"\nProcess complete. Writing to standard output.", file=sys.stderr)
+        report_progress(98, "Finalizing Excel file...")
         output_buffer.seek(0)
         sys.stdout.buffer.write(output_buffer.getvalue())
+        report_progress(100, "Process complete.")
 
     except Exception as e:
         print(f"An unexpected error occurred: {e}", file=sys.stderr)
